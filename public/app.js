@@ -1,4 +1,4 @@
-/* Health-PDF Monitor web page. Plain JavaScript, no libraries; hosted on its own address (Cloudflare Pages).
+/* Health-PDF Monitor web page. Plain JavaScript, no libraries; hosted on its own address (a Cloudflare Worker).
    Signs in with an API key once (POST session/); the server answers with an HttpOnly cookie, which
    this script never sees, and a CSRF token, kept in memory only and sent on every change.
    Routes: #/                                   the sites
@@ -7,7 +7,7 @@
            #/site/<key>/doc?id=N&v=N&tab=…        one PDF: viewer and extracted data */
 "use strict";
 
-const API = "https://api.scrapeguys.com/api/v1/scraper/kantar/";
+const API = "/api/v1/scraper/kantar/";      // forwarded to the backend by worker.js
 const view = document.getElementById("view");
 let CSRF = "";             // from the sign-in answer; never written to storage
 let timer = null;          // polling (crawl or OCR progress)
@@ -75,7 +75,7 @@ async function api(path, { method = "GET", body } = {}) {
   const headers = { Accept: "application/json" };
   if (method !== "GET") headers["X-Kantar-CSRF"] = CSRF;
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  const r = await fetch(API + path, { method, headers, credentials: "include", cache: "no-store",
+  const r = await fetch(API + path, { method, headers, credentials: "same-origin", cache: "no-store",
     body: body === undefined ? undefined : JSON.stringify(body) });
   const data = r.headers.get("content-type")?.includes("json") ? await r.json() : null;
   if (r.status === 401) { signedOut("Your session has ended. Sign in again."); throw new SignedOut(); }
@@ -135,7 +135,7 @@ function signedOut(message = "") {
     const btn = document.getElementById("signin-btn");
     btn.disabled = true;
     try {
-      const r = await fetch(API + "session/", { method: "POST", credentials: "include", cache: "no-store",
+      const r = await fetch(API + "session/", { method: "POST", credentials: "same-origin", cache: "no-store",
         headers: { "Content-Type": "application/json", "X-Kantar-CSRF": "signin", Accept: "application/json" },
         body: JSON.stringify({ key: input.value.trim() }) });
       const data = await r.json().catch(() => ({}));
@@ -153,7 +153,7 @@ function signedOut(message = "") {
 }
 
 document.getElementById("signout").onclick = async () => {
-  try { await fetch(API + "session/", { method: "DELETE", credentials: "include" }); } catch (e) { /* offline */ }
+  try { await fetch(API + "session/", { method: "DELETE", credentials: "same-origin" }); } catch (e) { /* offline */ }
   signedOut("Signed out.");
 };
 
@@ -892,7 +892,7 @@ function detailsHTML() {
 // ---------------------------------------------------------------- start: signed in already?
 (async () => {
   try {
-    const r = await fetch(API + "session/", { credentials: "include", cache: "no-store", headers: { Accept: "application/json" } });
+    const r = await fetch(API + "session/", { credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" } });
     if (!r.ok) { signedOut(); return; }
     signedIn(await r.json());
     route();
