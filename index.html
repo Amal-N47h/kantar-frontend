@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="same-origin">
+<title>Health-PDF Monitor</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="brand" href="#/" title="All sites">
+      <span class="brand-name">Health-PDF Monitor</span>
+      <span class="brand-sub">Document monitoring dashboard</span>
+    </a>
+    <div class="who" id="who" hidden>
+      <span id="who-name"></span>
+      <button type="button" id="signout">Sign out</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="view" aria-live="polite">
+  <p class="muted">Loading…</p>
+  <noscript><div class="notice bad">This page needs JavaScript.</div></noscript>
+</main>
+
+<script src="/app.js"></script>
+</body>
+</html>
